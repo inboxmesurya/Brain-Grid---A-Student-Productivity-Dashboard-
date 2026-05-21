@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en" class="dark-mode">
+
+<head>
+  <script>
+    /* ── Theme system ── */
+    (function () {
+      var html = document.documentElement;
+      var saved = localStorage.getItem('bg_theme') || 'dark';
+      html.className = saved === 'light' ? 'light-mode' : 'dark-mode';
+    })();
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brain Grid — Focus Mode</title>
+  <meta name="description"
+    content="Brain Grid Focus Mode — Pomodoro timer with ambient sounds and distraction tracking">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="global.css">
+  <link rel="stylesheet" href="focus.css">
+  <style>
+    /* ── Live Wallpaper Background ── */
+    .focus-bg-video {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.35; /* adjust 0.0–1.0 to taste */
+    }
+
+    /* Ensure all focus-page content sits above the video */
+    .focus-page > *:not(.focus-bg-video) {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Always keep the timer ring visible; entrance is a separate one-shot class */
+    .timer-ring-container {
+      opacity: 1 !important;
+    }
+
+    /* One-shot entrance animation added by JS, removed when done */
+    .timer-ring-container.timer-ring-entrance {
+      animation: timerRingIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+      opacity: 0;
+    }
+
+    /* Running breathe — transform only, never changes opacity */
+    .timer-ring-container.timer-running {
+      animation: timerBreathe 4.5s ease-in-out infinite !important;
+    }
+
+    @keyframes timerRingIn {
+      from {
+        opacity: 0;
+        transform: scale(0.78);
+      }
+
+      60% {
+        opacity: 1;
+        transform: scale(1.03);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes timerBreathe {
+
+      0%,
+      100% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.012);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <svg width="0" height="0" style="position:absolute;pointer-events:none;">
+    <defs>
+      <linearGradient id="focusModeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#308a5b" />
+        <stop offset="50%" stop-color="#69c298" />
+        <stop offset="100%" stop-color="#8fdeb6" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <div class="focus-page">
+
+    <!-- ═══ LIVE WALLPAPER BACKGROUND ═══
+         Place your video file inside a folder named "bg" next to focus.html.
+         Then set the src below, e.g.:  src="bg/your-video.mp4"
+         Supported formats: .mp4  .webm  .ogg
+    -->
+    <video
+      id="focusBgVideo"
+      class="focus-bg-video"
+      autoplay
+      muted
+      loop
+      playsinline
+      src="bg/live.mp4"
+    ></video>
+    <!-- ═══ END LIVE WALLPAPER ═══ -->
+
+    <!-- Top Bar -->
+    <div class="focus-topbar">
+      <a href="dashboard.html" class="brand" id="exitFocusBtn"><img src="Logo.png" alt="Brain Grid"
+          class="navbar-logo"><span>Brain Grid</span></a>
+      <div class="focus-session-badge" id="focusSessionBadge">
+        Session #1 · Focus Mode
+      </div>
+
+      <!-- Distraction Counter (inline in topbar) -->
+      <div class="distraction-counter" id="distractionCounter" style="display:none;position:static;transform:none;">
+        <i data-lucide="alert-triangle" width="13" height="13" stroke-width="2"></i>
+        Distractions: <span class="count" id="distractionCount">0</span>
+      </div>
+
+      <a href="dashboard.html" class="btn-glow btn-ghost btn-sm" id="exitBtn">
+        <i data-lucide="x" width="13" height="13" stroke-width="2.5"></i>
+        Exit
+      </a>
+    </div>
+
+    <!-- Center: Two-column layout, no scroll -->
+    <div class="focus-center">
+
+      <!-- ═══ LEFT PANEL ═══ -->
+      <div class="focus-left-panel">
+
+        <!-- Quote -->
+        <div class="focus-quote" id="focusQuote">
+          <div class="focus-quote-text" id="focusQuoteText"></div>
+        </div>
+
+        <!-- Current Task -->
+        <div class="current-task-display">
+          <div class="current-task-label">Currently Working On</div>
+          <div class="current-task-name" id="currentTaskName">No task selected</div>
+          <select id="taskSelector" class="form-select form-select-glass"
+            style="width:100%;font-size:0.8rem !important;">
+            <option value="">— Select a task —</option>
+          </select>
+        </div>
+
+        <!-- Session Progress -->
+        <div class="session-progress" id="sessionProgress">
+          <div class="session-progress-label">Today's Sessions</div>
+          <div class="session-dots" id="sessionDots"></div>
+        </div>
+
+        <!-- Mini Stats -->
+        <div class="focus-mini-stats">
+          <div class="focus-mini-stat" title="Total study time today">
+            <span class="focus-mini-icon">
+              <i data-lucide="clock" width="14" height="14" stroke-width="2"></i>
+            </span>
+            <span class="focus-mini-value" id="focusMiniMinutes">0</span>
+            <span class="focus-mini-label">min</span>
+          </div>
+          <div class="focus-mini-divider"></div>
+          <div class="focus-mini-stat" title="Focus sessions today">
+            <span class="focus-mini-icon">
+              <i data-lucide="timer" width="14" height="14" stroke-width="2"></i>
+            </span>
+            <span class="focus-mini-value" id="focusMiniSessions">0</span>
+            <span class="focus-mini-label">sessions</span>
+          </div>
+          <div class="focus-mini-divider"></div>
+          <div class="focus-mini-stat" title="Current streak">
+            <span class="focus-mini-icon">
+              <i data-lucide="flame" width="14" height="14" stroke-width="2"></i>
+            </span>
+            <span class="focus-mini-value" id="focusMiniStreak">0</span>
+            <span class="focus-mini-label">day streak</span>
+          </div>
+        </div>
+
+      </div><!-- /focus-left-panel -->
+
+      <!-- ═══ RIGHT PANEL ═══ -->
+      <div class="focus-right-panel">
+
+        <!-- Timer Ring -->
+        <div class="timer-ring-container" id="timerRingContainer">
+          <svg viewBox="0 0 300 300">
+            <circle class="timer-ring-bg" cx="150" cy="150" r="140" />
+            <circle class="timer-ring-fill focus-mode" id="timerRingFill" cx="150" cy="150" r="140"
+              stroke-dasharray="879.65" stroke-dashoffset="879.65" />
+          </svg>
+          <div class="timer-center-content">
+            <div class="timer-mode-label" id="timerModeLabel">Focus</div>
+            <div class="timer-digits focus-color" id="timerDigits">25:00</div>
+            <div class="timer-label-sub">Time Remaining</div>
+            <div class="timer-session-info" id="timerSessionInfo">Session 1 of ∞</div>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="timer-controls">
+          <button class="timer-btn timer-btn-secondary" id="btnReset" title="Reset timer">
+            <i data-lucide="rotate-ccw" width="18" height="18" stroke-width="2"></i>
+          </button>
+          <button class="timer-btn timer-btn-primary" id="btnToggle" title="Start / Pause">
+            <i data-lucide="play" width="22" height="22" stroke-width="2" id="btnToggleIcon"></i>
+          </button>
+          <button class="timer-btn timer-btn-secondary" id="btnSkip" title="Skip to next phase">
+            <i data-lucide="skip-forward" width="18" height="18" stroke-width="2"></i>
+          </button>
+        </div>
+
+        <!-- Volume Control -->
+        <div class="volume-control">
+          <span class="volume-label">Alert</span>
+          <span class="volume-icon" id="volumeIcon">
+            <i data-lucide="bell" width="14" height="14" stroke-width="2" id="volumeLucideIcon"></i>
+          </span>
+          <input type="range" class="volume-slider" id="timerVolume" min="0" max="100" value="50">
+          <span style="font-size:0.68rem;color:var(--text-muted);font-weight:600;width:24px;text-align:right;"
+            id="volumeDisplay">50</span>
+        </div>
+
+      </div><!-- /focus-right-panel -->
+
+    </div><!-- /focus-center -->
+
+    <!-- Ambient Sound Panel — fixed bottom bar -->
+    <div class="noise-panel">
+      <span style="font-size:0.68rem;color:var(--text-muted);font-weight:600;">Ambient:</span>
+      <button class="noise-btn" data-noise="rain" id="noise-rain">
+        <i data-lucide="cloud-rain" width="13" height="13" stroke-width="2" class="noise-icon"></i>
+        Rain
+      </button>
+      <button class="noise-btn" data-noise="forest" id="noise-forest">
+        <i data-lucide="trees" width="13" height="13" stroke-width="2" class="noise-icon"></i>
+        Forest
+      </button>
+      <button class="noise-btn" data-noise="cafe" id="noise-cafe">
+        <i data-lucide="coffee" width="13" height="13" stroke-width="2" class="noise-icon"></i>
+        Café
+      </button>
+      <input type="range" class="noise-volume" id="noiseVolume" min="0" max="100" value="40">
+    </div>
+
+  </div>
+
+  <script src="main.js"></script>
+  <script src="timer.js"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Initialize Lucide icons immediately
+      if (window.lucide) lucide.createIcons();
+
+      function init() {
+        // Re-init Lucide after DOM ready
+        if (window.lucide) lucide.createIcons();
+
+        // ── Focus Quotes ─────────────────────────────────────────
+        const focusQuotes = [
+          "Deep work is the ability to focus without distraction on a cognitively demanding task.",
+          "Where focus goes, energy flows.",
+          "The successful warrior is the average person, with laser-like focus.",
+          "Concentrate all your thoughts upon the work at hand.",
+          "It is during our darkest moments that we must focus to see the light.",
+          "Stay focused, go after your dreams and don't let anything get in the way.",
+          "The key to success is to focus on goals, not obstacles.",
+          "Lack of direction, not lack of time, is the problem.",
+        ];
+
+        const quoteText = document.getElementById('focusQuoteText');
+        if (quoteText) {
+          quoteText.textContent = `"${focusQuotes[Math.floor(Math.random() * focusQuotes.length)]}"`;
+        }
+
+        // ── Mini Stats ────────────────────────────────────────────
+        function updateFocusMiniStats() {
+          const todayStr = new Date().toISOString().slice(0, 10);
+          const analytics = BrainGrid.store.get(BrainGrid.KEYS.ANALYTICS, {});
+          const today = analytics[todayStr] || { study_minutes: 0, pomodoro_completed: 0 };
+          const streak = BrainGrid.getStreak();
+
+          const minEl = document.getElementById('focusMiniMinutes');
+          const sesEl = document.getElementById('focusMiniSessions');
+          const strEl = document.getElementById('focusMiniStreak');
+
+          if (minEl) minEl.textContent = today.study_minutes;
+          if (sesEl) sesEl.textContent = today.pomodoro_completed;
+          if (strEl) strEl.textContent = streak.count;
+        }
+
+        updateFocusMiniStats();
+
+        // ── Session Dots ──────────────────────────────────────────
+        function updateSessionDots() {
+          const container = document.getElementById('sessionDots');
+          if (!container) return;
+
+          const todaySessions = BrainGrid.getTodaySessions().length;
+          const totalDots = Math.max(todaySessions + 1, 4);
+          let html = '';
+
+          for (let i = 0; i < totalDots; i++) {
+            if (i < todaySessions) {
+              html += `<div class="session-dot completed" title="Session ${i + 1} ✓"></div>`;
+            } else if (i === todaySessions) {
+              html += `<div class="session-dot current" title="Current session"></div>`;
+            } else {
+              html += `<div class="session-dot upcoming"></div>`;
+            }
+          }
+          container.innerHTML = html;
+        }
+
+        updateSessionDots();
+
+        // ── Task Selector ─────────────────────────────────────────
+        const tasks = BrainGrid.getTasks().filter(t => !t.completed);
+        const selector = document.getElementById('taskSelector');
+        const taskNameEl = document.getElementById('currentTaskName');
+
+        if (selector) {
+          tasks.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t.id;
+            opt.textContent = t.title;
+            selector.appendChild(opt);
+          });
+
+          selector.addEventListener('change', () => {
+            const task = tasks.find(t => t.id === selector.value);
+            if (taskNameEl) taskNameEl.textContent = task ? task.title : 'No task selected';
+          });
+
+          // Pre-select first task if available
+          if (tasks.length > 0) {
+            selector.value = tasks[0].id;
+            if (taskNameEl) taskNameEl.textContent = tasks[0].title;
+          }
+        }
+
+        // ── Timer DOM Elements ────────────────────────────────────
+        const ringFill = document.getElementById('timerRingFill');
+        const digits = document.getElementById('timerDigits');
+        const modeLabel = document.getElementById('timerModeLabel');
+        const sessionInfo = document.getElementById('timerSessionInfo');
+        const sessionBadge = document.getElementById('focusSessionBadge');
+        const btnToggle = document.getElementById('btnToggle');
+        const btnToggleIcon = document.getElementById('btnToggleIcon');
+        const btnReset = document.getElementById('btnReset');
+        const btnSkip = document.getElementById('btnSkip');
+        const ringContainer = document.querySelector('.timer-ring-container');
+
+        // Guard: stop init if critical elements are missing
+        if (!ringFill || !digits || !btnToggle) {
+          console.error('BrainGrid Focus: critical timer elements not found.');
+          return;
+        }
+
+        const CIRCUMFERENCE = 2 * Math.PI * 140; // matches r="140" in SVG
+
+        // ── UI Helpers ────────────────────────────────────────────
+        function syncTimerDisplay(status) {
+          digits.textContent = status.display;
+          // offset=0 → full ring visible; offset=CIRCUMFERENCE → ring fully drained
+          ringFill.style.strokeDasharray = CIRCUMFERENCE;
+          ringFill.style.strokeDashoffset = CIRCUMFERENCE * status.progress;
+          const isFocus = status.mode === 'focus';
+          ringFill.className = 'timer-ring-fill ' + (isFocus ? 'focus-mode' : 'break-mode');
+          digits.className = 'timer-digits ' + (isFocus ? 'focus-color' : 'break-color');
+          if (modeLabel) modeLabel.textContent = isFocus ? 'Focus' : 'Break';
+          if (sessionInfo) sessionInfo.textContent = `Session ${status.sessions + 1} of \u221e`;
+        }
+
+        function syncToggleIcon(running) {
+          if (btnToggleIcon) {
+            btnToggleIcon.setAttribute('data-lucide', running ? 'pause' : 'play');
+            if (window.lucide) lucide.createIcons({ nodes: [btnToggleIcon] });
+          }
+          if (ringContainer) ringContainer.classList.toggle('timer-running', running);
+        }
+
+        function syncSessionBadge(state) {
+          if (sessionBadge) {
+            const mode = state.mode === 'focus' ? 'Focus' : 'Break';
+            sessionBadge.textContent = `Session #${state.sessions + 1} \u00b7 ${mode} Mode`;
+          }
+        }
+
+        // ── Instantiate PomodoroTimer ─────────────────────────────
+        let timer;
+        try {
+          timer = new PomodoroTimer({
+            onTick(status) {
+              syncTimerDisplay(status);
+            },
+            onStateChange(state) {
+              syncToggleIcon(state.running);
+              syncSessionBadge(state);
+              if (modeLabel) modeLabel.textContent = state.mode === 'focus' ? 'Focus' : 'Break';
+              btnToggle.classList.toggle('on-break', state.mode !== 'focus');
+            },
+            onSessionComplete(info) {
+              BrainGrid.toast(
+                info.type === 'focus'
+                  ? `Focus session #${info.sessions} complete! Take a break.`
+                  : 'Break over! Ready for another focus session?'
+              );
+              updateFocusMiniStats();
+              updateSessionDots();
+            },
+          });
+        } catch (err) {
+          console.error('BrainGrid Focus: failed to create PomodoroTimer:', err);
+          return;
+        }
+
+        // ── Bind Controls ─────────────────────────────────────────
+        btnToggle.addEventListener('click', () => timer.toggle());
+        if (btnReset) btnReset.addEventListener('click', () => timer.reset());
+        if (btnSkip) btnSkip.addEventListener('click', () => timer.skip());
+
+        // ── Initialise UI from current state ──────────────────────
+        const initStatus = timer.getStatus();
+        syncTimerDisplay(initStatus);
+        syncToggleIcon(initStatus.running);
+        syncSessionBadge({ mode: initStatus.mode, sessions: initStatus.sessions });
+
+        // Entrance animation via separate class — won't conflict with timer-running
+        if (ringContainer) {
+          ringContainer.classList.add('timer-ring-entrance');
+          ringContainer.addEventListener('animationend', (e) => {
+            if (e.animationName === 'timerRingIn') {
+              ringContainer.classList.remove('timer-ring-entrance');
+            }
+          }, { once: true });
+        }
+
+        // Auto-resume if timer was running when the page was last closed
+        if (timer._wasRunning) timer.start();
+
+        // ── Volume Control ────────────────────────────────────────
+        const volumeSlider = document.getElementById('timerVolume');
+        const volumeDisplay = document.getElementById('volumeDisplay');
+        const volumeLucideIcon = document.getElementById('volumeLucideIcon');
+
+        function updateVolumeIcon(val) {
+          if (!volumeLucideIcon) return;
+          volumeLucideIcon.setAttribute('data-lucide', val === 0 ? 'bell-off' : 'bell');
+          if (window.lucide) lucide.createIcons({ nodes: [volumeLucideIcon] });
+        }
+
+        if (volumeSlider) {
+          const savedVol = timer.getVolume();
+          volumeSlider.value = savedVol;
+          if (volumeDisplay) volumeDisplay.textContent = savedVol;
+          updateVolumeIcon(savedVol);
+
+          volumeSlider.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value);
+            timer.setVolume(val);
+            if (volumeDisplay) volumeDisplay.textContent = val;
+            updateVolumeIcon(val);
+          });
+        }
+
+        // ── Distraction Tracking ──────────────────────────────────
+        let timerWasRunning = false;
+        const counterEl = document.getElementById('distractionCounter');
+        const countEl = document.getElementById('distractionCount');
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden && timer.getStatus().running) {
+            timerWasRunning = true;
+          } else if (!document.hidden && timerWasRunning) {
+            timerWasRunning = false;
+            const count = BrainGrid.recordDistraction();
+            if (countEl) countEl.textContent = count;
+            if (counterEl) counterEl.style.display = 'flex';
+            BrainGrid.toast('Distraction recorded. Stay focused!');
+          }
+        });
+
+        // Exit with running timer warning
+        function handleExit(e) {
+          if (timer.getStatus().running) {
+            e.preventDefault();
+            if (confirm('Timer is running! Leaving now counts as a distraction. Continue?')) {
+              BrainGrid.recordDistraction();
+              window.location.href = 'dashboard.html';
+            }
+          }
+        }
+
+        const exitBtn = document.getElementById('exitBtn');
+        const exitFocusBtn = document.getElementById('exitFocusBtn');
+        if (exitBtn) exitBtn.addEventListener('click', handleExit);
+        if (exitFocusBtn) exitFocusBtn.addEventListener('click', handleExit);
+
+        const currentDistractions = BrainGrid.getDistractions();
+        if (currentDistractions > 0 && countEl && counterEl) {
+          countEl.textContent = currentDistractions;
+          counterEl.style.display = 'flex';
+        }
+
+      }
+
+      // Robust init — wait for DOM
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+
+    })();
+  </script>
+
+  <!-- ═══ AMBIENT SOUNDS — independent block, always runs ═══
+       Audio files must be in the "sounds/" folder next to focus.html.
+       Current files: sounds/rain.mp3  sounds/forest.mp3  sounds/cafe.mp3
+  -->
+  <script>
+    (function () {
+      'use strict';
+
+      function initAmbientSounds() {
+        // ── Audio objects ─────────────────────────────────────────────────
+        var sounds = {
+          rain:   new Audio('sounds/rain.mp3'),
+          forest: new Audio('sounds/forest.mp3'),
+          cafe:   new Audio('sounds/cafe.mp3')
+        };
+
+        Object.values(sounds).forEach(function (s) {
+          s.loop = true;
+          s.volume = 0.4;
+        });
+
+        var currentSound  = null;
+        var currentButton = null;
+
+        // ── Button clicks ─────────────────────────────────────────────────
+        document.querySelectorAll('.noise-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var noiseType     = btn.dataset.noise;
+            var selectedSound = sounds[noiseType];
+            if (!selectedSound) return;
+
+            // Toggle off if same button clicked again
+            if (currentSound === selectedSound && !selectedSound.paused) {
+              selectedSound.pause();
+              btn.classList.remove('active');
+              currentSound  = null;
+              currentButton = null;
+              return;
+            }
+
+            // Stop previous sound
+            if (currentSound) {
+              currentSound.pause();
+              currentSound.currentTime = 0;
+              if (currentButton) currentButton.classList.remove('active');
+            }
+
+            // Play selected sound (requires user gesture — clicking satisfies this)
+            selectedSound.play().catch(function (err) {
+              console.warn('Ambient sound play() blocked:', err);
+            });
+
+            btn.classList.add('active');
+            currentSound  = selectedSound;
+            currentButton = btn;
+          });
+        });
+
+        // ── Volume slider ─────────────────────────────────────────────────
+        var noiseVolume = document.getElementById('noiseVolume');
+        if (noiseVolume) {
+          noiseVolume.addEventListener('input', function () {
+            var vol = noiseVolume.value / 100;
+            Object.values(sounds).forEach(function (s) { s.volume = vol; });
+          });
+        }
+      }
+
+      // Run after DOM is ready
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAmbientSounds);
+      } else {
+        initAmbientSounds();
+      }
+    })();
+  </script>
+</body>
+
+</html>

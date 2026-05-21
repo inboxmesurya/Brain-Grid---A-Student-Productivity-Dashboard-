@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en" class="dark-mode">
+
+<head>
+  <script>
+    /* ── Theme system ── */
+    (function() {
+      var html = document.documentElement;
+      var saved = localStorage.getItem('bg_theme') || 'dark';
+      html.className = saved === 'light' ? 'light-mode' : 'dark-mode';
+    })();
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brain Grid — Dashboard</title>
+  <meta name="description"
+    content="Brain Grid — Your personal productivity dashboard. Track tasks, focus sessions, and study streaks.">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="global.css">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+
+<body>
+<svg width="0" height="0" style="position:absolute;pointer-events:none;">
+  <defs>
+    <linearGradient id="focusGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7a4a1e"/>
+      <stop offset="100%" stop-color="#d4a574"/>
+    </linearGradient>
+    <linearGradient id="pomoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a0622a"/>
+      <stop offset="100%" stop-color="#c8956a"/>
+    </linearGradient>
+    <linearGradient id="goalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7a4a1e"/>
+      <stop offset="100%" stop-color="#d4a574"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg bg-navbar fixed-top">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="dashboard.html"><img src="Logo.png" alt="Brain Grid" class="navbar-logo"><span
+          class="navbar-brand-name">Brain Grid - A Student Productivity Dashboard</span></a>
+      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav ms-auto gap-1">
+          <li class="nav-item"><a class="nav-link active" href="dashboard.html">Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="tasks.html">Tasks</a></li>
+          <li class="nav-item"><a class="nav-link" href="focus.html">Focus Mode</a></li>
+          <li class="nav-item"><a class="nav-link" href="team.html">Meet the Team</a></li>
+      <li class="nav-item" style="display:flex;align-items:center;margin-left:0.25rem;">
+          <button class="theme-toggle-btn" id="themeToggleBtn" title="Toggle dark/light mode">
+            <i data-lucide="sun" width="14" height="14" stroke-width="2" id="themeToggleIcon"></i>
+          </button>
+        </li>
+        <li class="nav-item" style="display:flex;align-items:center;margin-left:0.35rem;">
+          <button class="btn-signout" id="signOutBtn" title="Sign out">
+            <i data-lucide="log-out" width="14" height="14" stroke-width="2"></i>
+            <span>Sign Out</span>
+          </button>
+        </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page-wrapper" style="padding-top: 68px;">
+    <div class="container-fluid">
+
+      <!-- Greeting row -->
+      <div class="dash-header anim-fade-up">
+        <div>
+          <h1 class="dash-greeting"><span id="greeting">Good Morning</span>, Student </h1>
+          <p class="dash-subtitle">Here's your productivity snapshot for today.</p>
+        </div>
+        <div class="dash-header-date" id="dashDate"></div>
+      </div>
+
+      <!-- ═══════════════════════════════════════════════════
+         HERO GRID — 3 Columns
+         Left: Insights  |  Middle: Focus Score  |  Right: Timer
+         ═══════════════════════════════════════════════════ -->
+      <div class="hero-grid">
+
+        <!-- ── LEFT: Insights Panel ── -->
+        <div class="glass-card no-hover hero-card hero-insights anim-fade-up delay-1">
+          <div class="hero-section-label">
+            <i data-lucide="lightbulb" width="12" height="12" stroke-width="2.5"></i>
+            Today's Insights
+          </div>
+
+          <!-- Motivation quote as headline -->
+          <div class="hero-quote-wrap">
+            <div class="hero-quote-text" id="motivationQuote"></div>
+            <div class="hero-quote-author" id="motivationAuthor"></div>
+          </div>
+
+          <!-- Dynamic insights (rendered by dashboard.js) -->
+          <div class="hero-insights-list" id="insightsStrip"></div>
+
+          <!-- Divider -->
+          <div class="hero-divider"></div>
+
+          <!-- Smart suggestions -->
+          <div class="hero-suggestions" id="suggestionsList"></div>
+        </div>
+
+        <!-- ── MIDDLE: Focus Score ── -->
+        <div class="glass-card no-hover hero-card hero-score anim-fade-up delay-2"
+          data-tooltip="Hover to see score breakdown: tasks × 10 + sessions × 5 + streak × 2">
+          <div class="hero-section-label">
+            <i data-lucide="target" width="12" height="12" stroke-width="2.5"></i>
+            Focus Score
+          </div>
+
+          <!-- Ring -->
+          <div class="hero-score-ring">
+            <div class="focus-ring-container">
+              <svg viewBox="0 0 150 150">
+                <circle class="focus-ring-bg" cx="75" cy="75" r="62" />
+                <circle class="focus-ring-fill" id="focusRingFill" cx="75" cy="75" r="62" stroke-dasharray="389.56"
+                  stroke-dashoffset="389.56" />
+              </svg>
+              <div class="focus-score-value">
+                <div class="number" id="focusScoreNumber">0</div>
+                <div class="label">pts</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Breakdown — fades in on hover -->
+          <div class="focus-breakdown-hover">
+            <div class="focus-breakdown" id="focusBreakdown"></div>
+          </div>
+
+          <div class="hero-score-hint">
+            <i data-lucide="mouse-pointer-2" width="10" height="10" stroke-width="2"></i>
+            Hover for breakdown
+          </div>
+        </div>
+
+        <!-- ── RIGHT: Pomodoro Timer ── -->
+        <div class="glass-card no-hover hero-card hero-timer anim-fade-up delay-3">
+          <div class="hero-card-toprow">
+            <div class="hero-section-label mb-0">
+              <i data-lucide="timer" width="12" height="12" stroke-width="2.5"></i>
+              Pomodoro
+            </div>
+            <a href="focus.html" class="btn-glow btn-ghost btn-xs" id="openFocusBtn">
+              Open <i data-lucide="arrow-right" width="10" height="10" stroke-width="2.5"></i>
+            </a>
+          </div>
+
+          <!-- Central ring — visual focus -->
+          <div class="hero-pomo-ring">
+            <div class="pomo-ring-wrap">
+              <svg viewBox="0 0 110 110">
+                <circle class="pomo-ring-bg" cx="55" cy="55" r="47" />
+                <circle class="pomo-ring-fill" id="pomoRingFill" cx="55" cy="55" r="47" stroke-dasharray="295.31"
+                  stroke-dashoffset="295.31" />
+              </svg>
+              <div class="pomo-time-display" id="pomoTimeDisplay">25:00</div>
+            </div>
+          </div>
+
+          <!-- Status info — low emphasis -->
+          <div class="hero-pomo-meta">
+            <div class="pomo-status" id="pomoStatus">Focus Time</div>
+            <div class="pomo-session-label" id="pomoSessionLabel">Session #1</div>
+          </div>
+
+          <!-- Controls -->
+          <div class="pomo-controls hero-pomo-controls">
+            <button class="btn-glow btn-blue btn-sm" id="pomoStart" data-tooltip="Start or pause the Pomodoro timer">
+              <i data-lucide="play" width="13" height="13" stroke-width="2.5" id="pomoStartIcon"></i>
+              <span id="pomoStartLabel">Start</span>
+            </button>
+            <button class="btn-glow btn-ghost btn-sm" id="pomoReset" data-tooltip="Reset timer to beginning">
+              <i data-lucide="rotate-ccw" width="13" height="13" stroke-width="2.5"></i>
+              Reset
+            </button>
+          </div>
+        </div>
+
+      </div><!-- /hero-grid -->
+
+      <!-- ═══════════════════════════════════════════════════
+         STATS STRIP — single horizontal glass card
+         Replaces the old row of 4 cards + summary bar
+         ═══════════════════════════════════════════════════ -->
+      <div class="glass-card no-hover stats-strip anim-fade-up delay-4">
+        <div class="stats-strip-item" data-tooltip="Tasks you've completed vs total tasks due today">
+          <div class="stats-strip-icon">
+            <i data-lucide="clipboard-check" width="16" height="16" stroke-width="1.8"></i>
+          </div>
+          <div class="stats-strip-body">
+            <div class="stats-strip-value" id="statTasks">0/0</div>
+            <div class="stats-strip-label">Today's Tasks</div>
+            <div class="stat-trend" id="statTasksTrend"></div>
+          </div>
+        </div>
+
+        <div class="stats-strip-div"></div>
+
+        <div class="stats-strip-item" data-tooltip="Pomodoro sessions completed today">
+          <div class="stats-strip-icon">
+            <i data-lucide="timer" width="16" height="16" stroke-width="1.8"></i>
+          </div>
+          <div class="stats-strip-body">
+            <div class="stats-strip-value" id="statSessions">0</div>
+            <div class="stats-strip-label">Pomodoros</div>
+            <div class="stat-trend" id="statSessionsTrend"></div>
+          </div>
+        </div>
+
+        <div class="stats-strip-div"></div>
+
+        <div class="stats-strip-item" data-tooltip="Consecutive days with at least one study session">
+          <div class="stats-strip-icon">
+            <i data-lucide="flame" width="16" height="16" stroke-width="1.8"></i>
+          </div>
+          <div class="stats-strip-body">
+            <div class="stats-strip-value" id="statStreak">0d</div>
+            <div class="stats-strip-label">Study Streak</div>
+            <div class="stat-trend" id="statStreakTrend"></div>
+          </div>
+        </div>
+
+        <div class="stats-strip-div"></div>
+
+        <div class="stats-strip-item" data-tooltip="Focus score = tasks×10 + sessions×5 + streak×2">
+          <div class="stats-strip-icon">
+            <i data-lucide="star" width="16" height="16" stroke-width="1.8"></i>
+          </div>
+          <div class="stats-strip-body">
+            <div class="stats-strip-value" id="statScore">0</div>
+            <div class="stats-strip-label">Focus Score</div>
+            <div class="stat-trend" id="statScoreTrend"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════════════════════════════════════════════════
+         MAIN CONTENT — 2 columns
+         Left (7): Chart + Quick Actions + Time Leakage + Daily Study Goal
+         Right (5): Focus Summary + Today's Tasks + Recent Activity
+         ═══════════════════════════════════════════════════ -->
+      <div class="row g-3">
+
+        <!-- ── Left column ── -->
+        <div class="col-lg-7">
+
+          <!-- Weekly Overview -->
+          <div class="glass-card no-hover anim-fade-up delay-5 mb-3">
+            <div class="section-header">
+              <div class="section-title">
+                <i data-lucide="bar-chart-2" width="14" height="14" stroke-width="2" class="section-icon"></i>
+                Weekly Overview
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="weeklyChart"></canvas>
+            </div>
+            <div class="week-tracker-label">
+              <i data-lucide="calendar-days" width="11" height="11" stroke-width="2" class="section-icon"></i>
+              Day Activity
+            </div>
+            <div class="week-tracker" id="weekTracker"></div>
+          </div>
+
+          <!-- Quick Actions — easily accessible below chart -->
+          <div class="glass-card no-hover anim-fade-up delay-6 mb-3">
+            <div class="section-header mb-2">
+              <div class="section-title">
+                <i data-lucide="zap" width="14" height="14" stroke-width="2" class="section-icon"></i>
+                Quick Actions
+              </div>
+            </div>
+            <div class="quick-actions">
+              <a href="tasks.html" class="quick-action-btn" data-tooltip="Go to task manager">
+                <div class="qa-icon"><i data-lucide="plus-circle" width="16" height="16" stroke-width="1.8"></i></div>
+                <div>
+                  <div class="qa-label">Add Task</div>
+                  <div class="qa-desc">Create a new task</div>
+                </div>
+              </a>
+              <a href="focus.html" class="quick-action-btn" data-tooltip="Start a deep work session">
+                <div class="qa-icon"><i data-lucide="target" width="16" height="16" stroke-width="1.8"></i></div>
+                <div>
+                  <div class="qa-label">Focus Mode</div>
+                  <div class="qa-desc">Deep work session</div>
+                </div>
+              </a>
+              <a href="#" class="quick-action-btn" id="downloadReportBtn"
+                data-tooltip="Export today's productivity data as JSON">
+                <div class="qa-icon"><i data-lucide="download" width="16" height="16" stroke-width="1.8"></i></div>
+                <div>
+                  <div class="qa-label">Download Report</div>
+                  <div class="qa-desc">Export as JSON</div>
+                </div>
+              </a>
+              <a href="#" class="quick-action-btn" onclick="clearAllData(event)"
+                data-tooltip="Clear all data and reseed demo data">
+                <div class="qa-icon"><i data-lucide="refresh-cw" width="16" height="16" stroke-width="1.8"></i></div>
+                <div>
+                  <div class="qa-label">Reset Data</div>
+                  <div class="qa-desc">Clear &amp; reseed</div>
+                </div>
+              </a>
+            </div>
+          </div>
+
+          <!-- Time Leakage + Daily Study Goal — side by side at bottom -->
+          <div class="row g-3">
+            <div class="col-sm-5">
+              <div class="glass-card no-hover anim-fade-up delay-7 h-100"
+                data-tooltip="Estimated time lost to distractions (5 min each)">
+                <div class="section-header mb-2">
+                  <div class="section-title">
+                    <i data-lucide="alert-triangle" width="14" height="14" stroke-width="2" class="section-icon"></i>
+                    Time Leakage
+                  </div>
+                </div>
+                <div class="leakage-card-content">
+                  <div class="leakage-icon">
+                    <i data-lucide="clock-x" width="20" height="20" stroke-width="1.6"></i>
+                  </div>
+                  <div>
+                    <div class="leakage-value" id="timeLostValue">0 min</div>
+                    <div class="leakage-label">Time Lost Today</div>
+                    <div class="leakage-detail" id="timeLostDetail">No distractions recorded</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-7">
+              <div class="glass-card no-hover anim-fade-up delay-8 h-100" id="studyGoalCard">
+                <div class="section-header mb-2">
+                  <div class="section-title">
+                    <i data-lucide="target" width="14" height="14" stroke-width="2" class="section-icon"></i>
+                    Daily Study Goal
+                  </div>
+                  <div style="display:flex;align-items:center;gap:0.5rem;">
+                    <span class="study-goal-badge" id="goalBadgeText">Goal: 120 min</span>
+                    <button class="btn-glow btn-ghost btn-xs" id="editGoalBtn" data-tooltip="Edit daily goal">
+                      <i data-lucide="pencil" width="11" height="11" stroke-width="2.5"></i>
+                    </button>
+                  </div>
+                </div>
+                <div id="editGoalWrap" style="display:none;margin-bottom:0.75rem;">
+                  <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+                    <input type="number" id="goalInput" class="form-control form-control-glass" min="15" max="480"
+                      step="15" value="120"
+                      style="max-width:100px;padding:0.4rem 0.65rem !important;font-size:0.82rem !important;">
+                    <span style="font-size:0.77rem;color:var(--text-muted);">min/day</span>
+                    <button class="btn-glow btn-blue btn-sm" id="saveGoalBtn">Save</button>
+                    <button class="btn-glow btn-ghost btn-sm" id="cancelGoalBtn">Cancel</button>
+                  </div>
+                </div>
+                <div class="study-goal-body study-goal-body-compact">
+                  <div class="goal-ring-wrap goal-ring-wrap-sm">
+                    <svg viewBox="0 0 100 100">
+                      <circle class="goal-ring-bg" cx="50" cy="50" r="40" />
+                      <circle class="goal-ring-fill" id="goalRingFill" cx="50" cy="50" r="40" stroke-dasharray="251.33"
+                        stroke-dashoffset="251.33" />
+                    </svg>
+                    <div class="goal-ring-center">
+                      <div class="goal-ring-pct" id="goalRingPct">0%</div>
+                      <div class="goal-ring-label" id="goalRingLabel">done</div>
+                    </div>
+                  </div>
+                  <div class="goal-stats">
+                    <div class="goal-stat-row">
+                      <span class="goal-stat-label">Studied</span>
+                      <span class="goal-stat-value" id="goalStudiedVal">0 min</span>
+                    </div>
+                    <div class="goal-stat-row">
+                      <span class="goal-stat-label">Remaining</span>
+                      <span class="goal-stat-value" id="goalRemainingVal">—</span>
+                    </div>
+                    <div class="goal-stat-row">
+                      <span class="goal-stat-label">Sessions</span>
+                      <span class="goal-stat-value" id="goalSessionsVal">—</span>
+                    </div>
+                    <div class="goal-message" id="goalMessage" style="margin-top:0.4rem;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /col-lg-7 -->
+
+        <!-- ── Right column ── -->
+        <div class="col-lg-5 d-flex flex-column gap-3">
+
+          <!-- Today's Focus Summary -->
+          <div class="glass-card no-hover anim-slide-right delay-4">
+            <div class="section-header mb-3">
+              <div class="section-title">
+                <i data-lucide="activity" width="14" height="14" stroke-width="2" class="section-icon"></i>
+                Today's Focus Summary
+              </div>
+            </div>
+            <div class="focus-summary-grid">
+              <div class="focus-summary-item">
+                <div class="fs-icon"><i data-lucide="clock" width="18" height="18" stroke-width="1.8"></i></div>
+                <div class="fs-body">
+                  <div class="fs-value" id="fsSummaryMinutes">0 min</div>
+                  <div class="fs-label">Total studied</div>
+                </div>
+              </div>
+              <div class="focus-summary-item">
+                <div class="fs-icon"><i data-lucide="timer" width="18" height="18" stroke-width="1.8"></i></div>
+                <div class="fs-body">
+                  <div class="fs-value" id="fsSummarySessions">0</div>
+                  <div class="fs-label">Pomodoros done</div>
+                </div>
+              </div>
+              <div class="focus-summary-item">
+                <div class="fs-icon"><i data-lucide="check-circle" width="18" height="18" stroke-width="1.8"></i></div>
+                <div class="fs-body">
+                  <div class="fs-value" id="fsSummaryTasks">0</div>
+                  <div class="fs-label">Tasks completed</div>
+                </div>
+              </div>
+              <div class="focus-summary-item">
+                <div class="fs-icon"><i data-lucide="alert-triangle" width="18" height="18" stroke-width="1.8"></i>
+                </div>
+                <div class="fs-body">
+                  <div class="fs-value" id="fsSummaryDistractions">0</div>
+                  <div class="fs-label">Distractions</div>
+                </div>
+              </div>
+            </div>
+            <div class="focus-summary-divider"></div>
+            <div class="focus-summary-footer">
+              <div class="fs-score-row">
+                <span class="fs-score-label">Focus Score</span>
+                <span class="fs-score-value" id="fsSummaryScore">0 pts</span>
+              </div>
+              <div class="fs-score-bar-track">
+                <div class="fs-score-bar-fill" id="fsSummaryScoreBar" style="width:0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Today's Tasks -->
+          <div class="glass-card no-hover anim-slide-right delay-5">
+            <div class="section-header">
+              <div class="section-title">
+                <i data-lucide="list-checks" width="14" height="14" stroke-width="2" class="section-icon"></i>
+                Today's Tasks
+              </div>
+              <a href="tasks.html" class="btn-glow btn-ghost btn-sm">View All</a>
+            </div>
+            <div class="task-completion-bar" id="taskCompletionWrap" style="display:none;">
+              <div class="task-completion-label"><span id="taskCompletionText">0% complete</span></div>
+              <div class="progress-track" style="height:4px;">
+                <div class="progress-fill blue" id="taskCompletionBar" style="width:0%"></div>
+              </div>
+            </div>
+            <div id="todayTasksList"></div>
+          </div>
+
+          <!-- Recent Activity — bottom, aligned with Daily Study Goal -->
+          <div class="glass-card no-hover anim-slide-right delay-6 flex-grow-1">
+            <div class="section-header">
+              <div class="section-title">
+                <i data-lucide="history" width="14" height="14" stroke-width="2" class="section-icon"></i>
+                Recent Activity
+              </div>
+            </div>
+            <div id="recentActivityList"></div>
+          </div>
+
+        </div><!-- /col-lg-5 -->
+
+      </div><!-- /row -->
+    </div><!-- /container -->
+  </div><!-- /page-wrapper -->
+
+  <!-- Tooltip bubble -->
+  <div class="tooltip-bubble" id="tooltipBubble"></div>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container-fluid">
+      <div class="footer-inner">
+        <div class="footer-brand"><img src="Logo.png" alt="Brain Grid" class="footer-logo"></div>
+        <span class="footer-sep">·</span>
+        <div class="footer-copy">
+          &copy; <span id="footerYear"></span> Brain Grid. All rights reserved. Built by Surya, Sreekanth, Sanjana &amp;
+          Vaishnavi.
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="main.js"></script>
+  <script src="timer.js"></script>
+  <script src="analytics.js"></script>
+  <script src="dashboard.js"></script>
+
+  <script>
+    (function () { var y = document.getElementById('footerYear'); if (y) y.textContent = new Date().getFullYear(); })();
+    (function () {
+      const el = document.getElementById('dashDate');
+      if (el) el.textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    })();
+    lucide.createIcons();
+    (function () {
+      const bubble = document.getElementById('tooltipBubble');
+      if (!bubble) return;
+      document.querySelectorAll('[data-tooltip]').forEach(el => {
+        el.addEventListener('mouseenter', () => { bubble.textContent = el.dataset.tooltip; bubble.classList.add('visible'); });
+        el.addEventListener('mousemove', e => {
+          let x = e.clientX + 14, y = e.clientY - 38;
+          if (x + 250 > window.innerWidth) x = e.clientX - 264;
+          if (y < 8) y = e.clientY + 18;
+          bubble.style.left = x + 'px'; bubble.style.top = y + 'px';
+        });
+        el.addEventListener('mouseleave', () => bubble.classList.remove('visible'));
+      });
+    })();
+    // Sign Out
+    document.getElementById('signOutBtn').addEventListener('click', function() {
+      if (confirm('Sign out of Brain Grid?')) {
+        localStorage.removeItem('bg_logged_in');
+        window.location.href = 'index.html';
+      }
+    });
+    function clearAllData(e) {
+      e.preventDefault();
+      if (confirm('Clear all data and reseed demo data. Continue?')) {
+        Object.values(BrainGrid.KEYS).forEach(k => localStorage.removeItem(k));
+        BrainGrid.initSampleData();
+        location.reload();
+      }
+    }
+
+    // Theme toggle
+    (function() {
+      var html = document.documentElement;
+      var btn = document.getElementById('themeToggleBtn');
+      var icon = document.getElementById('themeToggleIcon');
+      function applyTheme(mode) {
+        html.className = mode === 'light' ? 'light-mode' : 'dark-mode';
+        localStorage.setItem('bg_theme', mode);
+        if (icon) {
+          icon.setAttribute('data-lucide', mode === 'light' ? 'moon' : 'sun');
+          if (window.lucide) lucide.createIcons({ nodes: [icon] });
+        }
+      }
+      if (btn) btn.addEventListener('click', function() {
+        var cur = html.classList.contains('light-mode') ? 'light' : 'dark';
+        applyTheme(cur === 'light' ? 'dark' : 'light');
+      });
+      // Set icon on load
+      var cur = html.classList.contains('light-mode') ? 'light' : 'dark';
+      if (icon) {
+        icon.setAttribute('data-lucide', cur === 'light' ? 'moon' : 'sun');
+        setTimeout(function() { if (window.lucide) lucide.createIcons({ nodes: [icon] }); }, 50);
+      }
+    })();
+  </script>
+</body>
+
+</html>

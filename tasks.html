@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en" class="dark-mode">
+
+<head>
+  <script>
+    /* ── Theme system ── */
+    (function() {
+      var html = document.documentElement;
+      var saved = localStorage.getItem('bg_theme') || 'dark';
+      html.className = saved === 'light' ? 'light-mode' : 'dark-mode';
+    })();
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brain Grid — Task Manager</title>
+  <meta name="description" content="Brain Grid Task Manager — Organize, prioritize, and conquer your to-do list">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="global.css">
+  <link rel="stylesheet" href="tasks.css">
+</head>
+
+<body>
+
+  <nav class="navbar navbar-expand-lg bg-navbar fixed-top">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="dashboard.html"><img src="Logo.png" alt="Brain Grid" class="navbar-logo"><span
+          class="navbar-brand-name">Brain Grid - A Student Productivity Dashboard</span></a>
+      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav ms-auto gap-1">
+          <li class="nav-item"><a class="nav-link" href="dashboard.html">Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link active" href="tasks.html">Tasks</a></li>
+          <li class="nav-item"><a class="nav-link" href="focus.html">Focus Mode</a></li>
+      <li class="nav-item" style="display:flex;align-items:center;margin-left:0.25rem;">
+          <button class="theme-toggle-btn" id="themeToggleBtn" title="Toggle dark/light mode">
+            <i data-lucide="sun" width="14" height="14" stroke-width="2" id="themeToggleIcon"></i>
+          </button>
+        </li>
+        <li class="nav-item" style="display:flex;align-items:center;margin-left:0.35rem;">
+          <button class="btn-signout" id="signOutBtn" title="Sign out" onclick="if(confirm('Sign out?')){localStorage.removeItem('bg_logged_in');window.location.href='index.html';}">
+            <i data-lucide="log-out" width="14" height="14" stroke-width="2"></i>
+            <span>Sign Out</span>
+          </button>
+        </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page-wrapper" style="padding-top: 80px;">
+    <div class="container-fluid">
+
+      <div class="tasks-header anim-fade-up">
+        <h1>Task Manager</h1>
+        <p>Organize, prioritize, and conquer your to-do list.</p>
+      </div>
+
+      <!-- Stats -->
+      <div class="task-stats-extended anim-fade-up delay-1">
+        <div class="glass-card stat-card">
+          <div class="stat-icon">
+            <i data-lucide="file-text" width="20" height="20" stroke-width="1.8"></i>
+          </div>
+          <div class="stat-body">
+            <div class="stat-value" id="statTotal">0</div>
+            <div class="stat-label">Total Tasks</div>
+          </div>
+        </div>
+        <div class="glass-card stat-card">
+          <div class="stat-icon">
+            <i data-lucide="check-circle" width="20" height="20" stroke-width="1.8"></i>
+          </div>
+          <div class="stat-body">
+            <div class="stat-value" id="statCompleted">0</div>
+            <div class="stat-label">Completed</div>
+          </div>
+        </div>
+        <div class="glass-card stat-card">
+          <div class="stat-icon">
+            <i data-lucide="circle-dot" width="20" height="20" stroke-width="1.8"></i>
+          </div>
+          <div class="stat-body">
+            <div class="stat-value" id="statPending">0</div>
+            <div class="stat-label">Pending</div>
+          </div>
+        </div>
+        <div class="glass-card stat-card">
+          <div class="stat-icon">
+            <i data-lucide="clock-alert" width="20" height="20" stroke-width="1.8"></i>
+          </div>
+          <div class="stat-body">
+            <div class="stat-value" id="statOverdue">0</div>
+            <div class="stat-label">Overdue</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Completion Progress -->
+      <div class="glass-card no-hover anim-fade-up delay-2 mb-4">
+        <div class="section-header">
+          <div class="section-title">
+            <i data-lucide="trending-up" width="15" height="15" stroke-width="2" class="section-icon"></i>
+            Completion Progress
+          </div>
+          <div class="completion-pct" id="completionPct">0%</div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill green" id="completionBar" style="width: 0%"></div>
+        </div>
+        <div class="completion-subtext" id="completionSubtext"></div>
+      </div>
+
+      <!-- Add Task -->
+      <div class="glass-card no-hover add-task-card anim-fade-up delay-3">
+        <div class="section-header">
+          <div class="section-title">
+            <i data-lucide="plus-circle" width="15" height="15" stroke-width="2" class="section-icon"></i>
+            Add New Task
+          </div>
+        </div>
+        <form id="addTaskForm" class="add-task-form">
+          <div class="input-group" style="flex: 2; min-width: 220px;">
+            <label for="taskTitle">Task Title</label>
+            <input type="text" id="taskTitle" class="form-control form-control-glass"
+              placeholder="e.g. Review Chapter 5" required>
+          </div>
+          <div class="input-group">
+            <label for="taskDeadline">Deadline</label>
+            <input type="date" id="taskDeadline" class="form-control form-control-glass">
+          </div>
+          <div class="input-group">
+            <label for="taskPriority">Priority</label>
+            <select id="taskPriority" class="form-select form-select-glass">
+              <option value="high">🔴 High</option>
+              <option value="medium" selected>🟡 Medium</option>
+              <option value="low">🟢 Low</option>
+            </select>
+          </div>
+          <div class="input-group task-btn-col" style="align-self: flex-end;">
+            <label>&nbsp;</label>
+            <button type="submit" class="btn-glow btn-blue" id="addTaskBtn">Add Task</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Filters -->
+      <div class="filter-bar anim-fade-up delay-4">
+        <button class="filter-btn active" data-filter="all">
+          All <span class="filter-count" id="count-all">0</span>
+        </button>
+        <button class="filter-btn" data-filter="today">
+          Today <span class="filter-count" id="count-today">0</span>
+        </button>
+        <button class="filter-btn" data-filter="upcoming">
+          Upcoming <span class="filter-count" id="count-upcoming">0</span>
+        </button>
+        <button class="filter-btn" data-filter="completed">
+          Completed <span class="filter-count" id="count-completed">0</span>
+        </button>
+        <button class="filter-btn" data-filter="overdue">
+          Overdue <span class="filter-count" id="count-overdue">0</span>
+        </button>
+      </div>
+
+      <!-- Task List -->
+      <div class="task-list" id="taskList"></div>
+
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="main.js"></script>
+  <script src="tasks.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+    });
+
+    // Theme toggle
+    (function() {
+      var html = document.documentElement;
+      var btn = document.getElementById('themeToggleBtn');
+      var icon = document.getElementById('themeToggleIcon');
+      function applyTheme(mode) {
+        html.className = mode === 'light' ? 'light-mode' : 'dark-mode';
+        localStorage.setItem('bg_theme', mode);
+        if (icon) {
+          icon.setAttribute('data-lucide', mode === 'light' ? 'moon' : 'sun');
+          if (window.lucide) lucide.createIcons({ nodes: [icon] });
+        }
+      }
+      if (btn) btn.addEventListener('click', function() {
+        var cur = html.classList.contains('light-mode') ? 'light' : 'dark';
+        applyTheme(cur === 'light' ? 'dark' : 'light');
+      });
+      // Set icon on load
+      var cur = html.classList.contains('light-mode') ? 'light' : 'dark';
+      if (icon) {
+        icon.setAttribute('data-lucide', cur === 'light' ? 'moon' : 'sun');
+        setTimeout(function() { if (window.lucide) lucide.createIcons({ nodes: [icon] }); }, 50);
+      }
+    })();
+  </script>
+</body>
+
+</html>

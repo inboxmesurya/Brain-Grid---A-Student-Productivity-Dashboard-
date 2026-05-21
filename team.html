@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en" class="dark-mode">
+
+<head>
+  <script>
+    /* ── Theme system ── */
+    (function () {
+      var html = document.documentElement;
+      var saved = localStorage.getItem('bg_theme') || 'dark';
+      html.className = saved === 'light' ? 'light-mode' : 'dark-mode';
+    })();
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brain Grid — Meet the Team</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="global.css">
+  <style>
+    .team-header {
+      padding: 2.5rem 0 0.5rem;
+      text-align: center;
+    }
+
+    .team-header h1 {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      margin-bottom: 0.5rem;
+    }
+
+    .team-header p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      max-width: 480px;
+      margin: 0 auto 2.5rem;
+      line-height: 1.7;
+    }
+
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.25rem;
+      max-width: 900px;
+      margin: 0 auto 4rem;
+    }
+
+    @media (max-width: 640px) {
+      .team-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .team-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 2rem 1.75rem 1.6rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      transition: all var(--dur-base) var(--ease-out);
+      animation: fadeInUp 0.65s var(--ease-out) forwards;
+      opacity: 0;
+    }
+
+    .team-card:nth-child(1) {
+      animation-delay: 0.05s;
+    }
+
+    .team-card:nth-child(2) {
+      animation-delay: 0.13s;
+    }
+
+    .team-card:nth-child(3) {
+      animation-delay: 0.21s;
+    }
+
+    .team-card:nth-child(4) {
+      animation-delay: 0.29s;
+    }
+
+    .team-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      z-index: 2;
+      background: linear-gradient(90deg, transparent 5%, rgba(255, 255, 255, 0.9) 30%, #fff 50%, rgba(255, 255, 255, 0.9) 70%, transparent 95%);
+    }
+
+    .team-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      right: 50%;
+      height: 2.5px;
+      background: var(--accent-primary);
+      border-radius: 0 0 3px 3px;
+      z-index: 3;
+      transition: left var(--dur-slow) var(--ease-out), right var(--dur-slow) var(--ease-out);
+    }
+
+    .team-card:hover::after {
+      left: 15%;
+      right: 15%;
+    }
+
+    .team-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-glass-hover);
+      box-shadow: var(--shadow-card-lg);
+      transform: translateY(-4px);
+    }
+
+    .team-avatar-wrap {
+      position: relative;
+      margin-bottom: 1.1rem;
+    }
+
+    .team-avatar-initials {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      border: 3px solid rgba(31, 61, 43, 0.12);
+      background: linear-gradient(135deg, rgba(31, 61, 43, 0.07) 0%, rgba(47, 93, 68, 0.14) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+      letter-spacing: -0.02em;
+      transition: transform var(--dur-base) var(--ease-spring), border-color var(--dur-base);
+    }
+
+    .team-card:hover .team-avatar-initials {
+      transform: scale(1.06);
+      border-color: rgba(31, 61, 43, 0.25);
+    }
+
+    .team-role-dot {
+      position: absolute;
+      bottom: 3px;
+      right: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      border: 2px solid var(--bg-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .team-name {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 0.22rem;
+      letter-spacing: -0.02em;
+    }
+
+    .team-role {
+      font-size: 0.67rem;
+      font-weight: 600;
+      color: var(--accent-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      background: rgba(47, 93, 68, 0.08);
+      border: 1px solid rgba(47, 93, 68, 0.15);
+      border-radius: var(--radius-full);
+      padding: 0.18rem 0.72rem;
+      margin-bottom: 0.9rem;
+      display: inline-block;
+    }
+
+    .team-bio {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      margin-bottom: 1.2rem;
+      flex: 1;
+    }
+
+    .team-card-divider {
+      width: 100%;
+      height: 1px;
+      background: var(--border-subtle);
+      margin-bottom: 1rem;
+    }
+
+    .team-skills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      justify-content: center;
+      margin-bottom: 1.1rem;
+    }
+
+    .skill-chip {
+      font-size: 0.61rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: rgba(31, 61, 43, 0.05);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-full);
+      padding: 0.16rem 0.6rem;
+      letter-spacing: 0.04em;
+    }
+
+    .team-portfolio-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      font-family: var(--font-body);
+      font-size: 0.77rem;
+      font-weight: 600;
+      color: var(--accent-primary);
+      background: rgba(31, 61, 43, 0.06);
+      border: 1px solid rgba(31, 61, 43, 0.15);
+      border-radius: var(--radius-full);
+      padding: 0.45rem 1.1rem;
+      text-decoration: none;
+      transition: all var(--dur-base) var(--ease-out);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .team-portfolio-btn::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 200%;
+      height: 100%;
+      background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.25) 50%, transparent 60%);
+      transition: transform 0.45s var(--ease-out);
+    }
+
+    .team-portfolio-btn:hover::after {
+      transform: translateX(60%);
+    }
+
+    .team-portfolio-btn:hover {
+      background: var(--accent-primary);
+      color: #fff;
+      border-color: var(--accent-primary);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(31, 61, 43, 0.2);
+    }
+
+    .team-section-label {
+      text-align: center;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .team-section-label::before,
+    .team-section-label::after {
+      content: '';
+      flex: 1;
+      max-width: 80px;
+      height: 1px;
+      background: var(--border-glass);
+    }
+
+    .team-footer-note {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      max-width: 480px;
+      margin: 0 auto 3rem;
+      line-height: 1.7;
+      padding: 1.25rem 1.5rem;
+      background: rgba(31, 61, 43, 0.03);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+    }
+
+    /* ── Profile Photo Avatars ── */
+    .team-avatar-img {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      border: 3px solid rgba(31, 61, 43, 0.2);
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+      transition: transform var(--dur-base) var(--ease-spring), border-color var(--dur-base);
+    }
+
+    .team-card:hover .team-avatar-img {
+      transform: scale(1.06);
+      border-color: rgba(31, 61, 43, 0.4);
+    }
+
+    /* Hide initials div when photo is present */
+    .team-avatar-wrap.has-photo .team-avatar-initials {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+
+  <nav class="navbar navbar-expand-lg bg-navbar fixed-top">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="dashboard.html"><img src="Logo.png" alt="Brain Grid" class="navbar-logo"><span
+          class="navbar-brand-name">Brain Grid - A Student Productivity Dashboard</span></a>
+      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav ms-auto gap-1">
+          <li class="nav-item"><a class="nav-link" href="dashboard.html">Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="tasks.html">Tasks</a></li>
+          <li class="nav-item"><a class="nav-link" href="focus.html">Focus Mode</a></li>
+          <li class="nav-item"><a class="nav-link active" href="team.html">Meet the Team</a></li>
+          <li class="nav-item" style="display:flex;align-items:center;margin-left:0.25rem;">
+            <button class="theme-toggle-btn" id="themeToggleBtn" title="Toggle dark/light mode">
+              <i data-lucide="sun" width="14" height="14" stroke-width="2" id="themeToggleIcon"></i>
+            </button>
+          </li>
+          <li class="nav-item" style="display:flex;align-items:center;margin-left:0.35rem;">
+            <button class="btn-signout" id="signOutBtn" title="Sign out"
+              onclick="if(confirm('Sign out?')){localStorage.removeItem('bg_logged_in');window.location.href='index.html';}">
+              <i data-lucide="log-out" width="14" height="14" stroke-width="2"></i>
+              <span>Sign Out</span>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page-wrapper" style="padding-top: 80px;">
+    <div class="container-fluid">
+
+      <div class="team-header anim-fade-up">
+        <h1>Meet the Team</h1>
+        <p>Brain Grid was built by four students who wanted a smarter way to stay productive. Here's the crew behind it.
+        </p>
+      </div>
+
+      <div class="team-section-label anim-fade-up delay-1">
+        <i data-lucide="users" width="12" height="12" stroke-width="2.5"></i>
+        The Creators
+      </div>
+
+      <div class="team-grid">
+
+        <!-- Creator 1 -->
+        <div class="team-card">
+          <div class="team-avatar-wrap" id="avatar-wrap-1">
+            <!-- PROFILE PHOTO — place image in a folder named "team_photos" next to team.html
+                 then set src to: team_photos/surya.jpg  (or .png / .webp) -->
+            <img
+              class="team-avatar-img"
+              src="team_photos/surya.jpeg"
+              alt="Surya Suresh"
+              onerror="this.style.display='none'; document.getElementById('avatar-wrap-1').classList.remove('has-photo');"
+              onload="document.getElementById('avatar-wrap-1').classList.add('has-photo');"
+            >
+            <div class="team-avatar-initials">SS</div>
+            <div class="team-role-dot">
+              <i data-lucide="code-2" width="10" height="10" stroke-width="2.5" style="color:#fff;"></i>
+            </div>
+          </div>
+          <div class="team-name">Surya Suresh</div>
+          <div class="team-role">Lead Developer</div>
+          <div class="team-bio">
+            Built the Pomodoro engine, localStorage architecture, and focus mode. Passionate about building tools that
+            help students reclaim their attention in a distraction-heavy world.
+          </div>
+          <div class="team-skills">
+            <span class="skill-chip">JavaScript</span>
+            <span class="skill-chip">Web APIs</span>
+            <span class="skill-chip">UX Engineering</span>
+          </div>
+          <div class="team-card-divider"></div>
+          <a href="https://inboxmesurya.github.io/My-Portfolio/" target="_blank" rel="noopener" class="team-portfolio-btn">
+            <i data-lucide="external-link" width="12" height="12" stroke-width="2.5"></i>
+            View Portfolio
+          </a>
+        </div>
+
+        <!-- Creator 2 -->
+        <div class="team-card">
+          <div class="team-avatar-wrap" id="avatar-wrap-2">
+            <!-- PROFILE PHOTO — place image in a folder named "team_photos" next to team.html
+                 then set src to: team_photos/sreekanth.jpg  (or .png / .webp) -->
+            <img
+              class="team-avatar-img"
+              src="team_photos/sreekanth.jpeg"
+              alt="Sreekanth S"
+              onerror="this.style.display='none'; document.getElementById('avatar-wrap-2').classList.remove('has-photo');"
+              onload="document.getElementById('avatar-wrap-2').classList.add('has-photo');"
+            >
+            <div class="team-avatar-initials">SS</div>
+            <div class="team-role-dot">
+              <i data-lucide="palette" width="10" height="10" stroke-width="2.5" style="color:#fff;"></i>
+            </div>
+          </div>
+          <div class="team-name">Sreekanth S</div>
+          <div class="team-role">UI / UX Designer</div>
+          <div class="team-bio">
+            Designed the cream and dark green visual system, glass card components, and all micro-interactions. Believes
+            that calm, beautiful interfaces make studying feel less like a chore.
+          </div>
+          <div class="team-skills">
+            <span class="skill-chip">CSS Architecture</span>
+            <span class="skill-chip">Design Systems</span>
+            <span class="skill-chip">Figma</span>
+          </div>
+          <div class="team-card-divider"></div>
+          <a href="https://sree-24066.github.io/portfolio/#portal-close" target="_blank" rel="noopener"
+            class="team-portfolio-btn">
+            <i data-lucide="external-link" width="12" height="12" stroke-width="2.5"></i>
+            View Portfolio
+          </a>
+        </div>
+
+        <!-- Creator 3 -->
+        <div class="team-card">
+          <div class="team-avatar-wrap" id="avatar-wrap-3">
+            <!-- PROFILE PHOTO — place image in a folder named "team_photos" next to team.html
+                 then set src to: team_photos/sanjana.jpg  (or .png / .webp) -->
+            <img
+              class="team-avatar-img"
+              src="team_photos/sanjana.jpeg"
+              alt="Sanjana S"
+              onerror="this.style.display='none'; document.getElementById('avatar-wrap-3').classList.remove('has-photo');"
+              onload="document.getElementById('avatar-wrap-3').classList.add('has-photo');"
+            >
+            <div class="team-avatar-initials">SS</div>
+            <div class="team-role-dot">
+              <i data-lucide="bar-chart-2" width="10" height="10" stroke-width="2.5" style="color:#fff;"></i>
+            </div>
+          </div>
+          <div class="team-name">Sanjana S</div>
+          <div class="team-role">Data & Analytics</div>
+          <div class="team-bio">
+            Designed the analytics engine, focus score formula, and weekly insights system. Interested in using data to
+            surface meaningful patterns in how students learn and lose time.
+          </div>
+          <div class="team-skills">
+            <span class="skill-chip">Chart.js</span>
+            <span class="skill-chip">Data Visualization</span>
+            <span class="skill-chip">Productivity Science</span>
+          </div>
+          <div class="team-card-divider"></div>
+          <a href="https://sanjanashreya.github.io/UID-PORTFOLIO/" target="_blank" rel="noopener"
+            class="team-portfolio-btn">
+            <i data-lucide="external-link" width="12" height="12" stroke-width="2.5"></i>
+            View Portfolio
+          </a>
+        </div>
+
+        <!-- Creator 4 -->
+        <div class="team-card">
+          <div class="team-avatar-wrap" id="avatar-wrap-4">
+            <!-- PROFILE PHOTO — place image in a folder named "team_photos" next to team.html
+                 then set src to: team_photos/vaishnavi.jpg  (or .png / .webp) -->
+            <img
+              class="team-avatar-img"
+              src="team_photos/vaishnavi.jpeg"
+              alt="Vaishnavi K S"
+              onerror="this.style.display='none'; document.getElementById('avatar-wrap-4').classList.remove('has-photo');"
+              onload="document.getElementById('avatar-wrap-4').classList.add('has-photo');"
+            >
+            <div class="team-avatar-initials">VKS</div>
+            <div class="team-role-dot">
+              <i data-lucide="layout-dashboard" width="10" height="10" stroke-width="2.5" style="color:#fff;"></i>
+            </div>
+          </div>
+          <div class="team-name">Vaishnavi K S</div>
+          <div class="team-role">Product & Content</div>
+          <div class="team-bio">
+            Defined the feature roadmap, wrote all UI copy, and ensured the product solves real student problems.
+            Brought the voice, structure, and user empathy that ties everything together.
+          </div>
+          <div class="team-skills">
+            <span class="skill-chip">Product Strategy</span>
+            <span class="skill-chip">UX Writing</span>
+            <span class="skill-chip">User Research</span>
+          </div>
+          <div class="team-card-divider"></div>
+          <a href="https://vaishnavikaveri.github.io/portfolio/" target="_blank" rel="noopener" class="team-portfolio-btn">
+            <i data-lucide="external-link" width="12" height="12" stroke-width="2.5"></i>
+            View Portfolio
+          </a>
+        </div>
+
+      </div>
+
+      <div class="team-footer-note anim-fade-up delay-4">
+        <i data-lucide="heart" width="13" height="13" stroke-width="2"
+          style="color:var(--accent-secondary);vertical-align:middle;margin-right:0.3rem;"></i>
+        Brain Grid was built as a student project with the goal of helping peers stay focused, track progress, and build
+        better study habits. All four of us are students too — we built the tool we wish we had.
+      </div>
+
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+    });
+
+    // Theme toggle
+    (function () {
+      var html = document.documentElement;
+      var btn = document.getElementById('themeToggleBtn');
+      var icon = document.getElementById('themeToggleIcon');
+      function applyTheme(mode) {
+        html.className = mode === 'light' ? 'light-mode' : 'dark-mode';
+        localStorage.setItem('bg_theme', mode);
+        if (icon) {
+          icon.setAttribute('data-lucide', mode === 'light' ? 'moon' : 'sun');
+          if (window.lucide) lucide.createIcons({ nodes: [icon] });
+        }
+      }
+      if (btn) btn.addEventListener('click', function () {
+        var cur = html.classList.contains('light-mode') ? 'light' : 'dark';
+        applyTheme(cur === 'light' ? 'dark' : 'light');
+      });
+      // Set icon on load
+      var cur = html.classList.contains('light-mode') ? 'light' : 'dark';
+      if (icon) {
+        icon.setAttribute('data-lucide', cur === 'light' ? 'moon' : 'sun');
+        setTimeout(function () { if (window.lucide) lucide.createIcons({ nodes: [icon] }); }, 50);
+      }
+    })();
+  </script>
+</body>
+
+</html>

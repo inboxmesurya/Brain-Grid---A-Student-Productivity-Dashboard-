@@ -1,0 +1,439 @@
+
+/* ── Full-page container — no scroll ── */
+.focus-page {
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: var(--bg-gradient);
+  background-attachment: fixed;
+  position: relative;
+}
+
+/* Ambient glow — warm brown tones */
+html.dark-mode .focus-page::before {
+  content: '';
+  position: fixed;
+  top: -10%; left: -5%;
+  width: 55vw; height: 55vw;
+  max-width: 600px; max-height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(69,181,125,0.08) 0%, transparent 70%);
+  animation: orbFloat1 20s ease-in-out infinite;
+  pointer-events: none; z-index: 0;
+}
+html.dark-mode .focus-page::after {
+  content: '';
+  position: fixed;
+  bottom: -10%; right: -5%;
+  width: 45vw; height: 45vw;
+  max-width: 500px; max-height: 500px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(48,138,91,0.06) 0%, transparent 70%);
+  animation: orbFloat2 24s ease-in-out infinite;
+  pointer-events: none; z-index: 0;
+}
+@keyframes orbFloat1 { 0%,100%{transform:translate(0,0) scale(1);} 50%{transform:translate(4%,6%) scale(1.05);} }
+@keyframes orbFloat2 { 0%,100%{transform:translate(0,0) scale(1);} 50%{transform:translate(-4%,-5%) scale(1.04);} }
+
+/* ── Top Bar ── */
+.focus-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 2rem;
+  background: var(--bg-navbar);
+  backdrop-filter: var(--blur-glass);
+  -webkit-backdrop-filter: var(--blur-glass);
+  border-bottom: 1px solid var(--border-glass);
+  z-index: 10;
+  position: relative;
+  animation: topbarSlideIn 0.7s var(--ease-out) forwards;
+  opacity: 0;
+  flex-shrink: 0;
+}
+@keyframes topbarSlideIn { from{opacity:0;transform:translateY(-16px);} to{opacity:1;transform:translateY(0);} }
+
+.focus-topbar .brand {
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+  font-size: 1rem !important;
+  display: flex; align-items: center; gap: 0.55rem;
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: opacity var(--dur-base);
+}
+.focus-topbar .brand:hover { opacity: 0.75; }
+.focus-topbar .brand img  { height: 32px; width: auto; object-fit: contain; }
+.focus-topbar .brand span { font-family: var(--font-display); font-weight: 700; color: var(--text-primary); }
+
+.focus-session-badge {
+  font-size: 0.67rem; font-weight: 500;
+  color: var(--text-muted);
+  background: var(--accent-muted);
+  padding: 0.3rem 0.85rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-glass);
+  letter-spacing: 0.02em;
+}
+
+/* ── Distraction Counter ── */
+.distraction-counter {
+  position: absolute; top: 50%; transform: translateY(-50%); right: 9rem; z-index: 20;
+  display: flex; align-items: center; gap: 0.5rem;
+  font-size: 0.68rem; font-weight: 500; color: var(--text-muted);
+  background: var(--glass-bg); backdrop-filter: var(--blur-glass);
+  padding: 0.38rem 0.85rem;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(120,200,150,0.2);
+  box-shadow: var(--shadow-card);
+  animation: distractionIn 0.5s var(--ease-out) forwards;
+}
+@keyframes distractionIn { from{opacity:0;transform:translateY(-50%) translateX(16px);} to{opacity:1;transform:translateY(-50%) translateX(0);} }
+.distraction-counter .count { font-weight: 700; font-family: var(--font-display); color: var(--accent-amber); }
+
+/* ══════════════════════════════════════════════════════════════
+   MAIN CENTER — Two-column layout, all fits in viewport
+   Left: Quote + Task selector + Session dots + Mini stats
+   Right: Timer ring + Controls + Volume + Ambient sound
+   ══════════════════════════════════════════════════════════════ */
+.focus-center {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  align-items: center;
+  padding: 1rem 2.5rem;
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ── Left Panel ── */
+.focus-left-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  height: 100%;
+  justify-content: center;
+}
+
+/* ── Right Panel ── */
+.focus-right-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  height: 100%;
+  justify-content: center;
+}
+
+/* ── Quote ── */
+.focus-quote {
+  background: var(--glass-bg);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-lg);
+  padding: 0.9rem 1.1rem;
+  backdrop-filter: var(--blur-glass);
+}
+.focus-quote-text {
+  font-size: 0.82rem;
+  font-style: italic;
+  color: var(--text-muted);
+  line-height: 1.6;
+  opacity: 0.85;
+  position: relative;
+  padding-left: 0.75rem;
+}
+.focus-quote-text::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 2px; bottom: 2px;
+  width: 2px;
+  background: var(--accent-gradient);
+  border-radius: 2px;
+  opacity: 0.6;
+}
+.focus-quote:hover .focus-quote-text { opacity: 1; }
+
+/* ── Current Task ── */
+.current-task-display {
+  background: var(--glass-bg);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-lg);
+  padding: 1rem 1.25rem;
+  backdrop-filter: var(--blur-glass);
+}
+.current-task-label {
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+.current-task-name {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 0.55rem;
+  line-height: 1.3;
+}
+
+/* ── Session Progress ── */
+.session-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.session-progress-label {
+  font-size: 0.58rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+}
+.session-dots { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
+.session-dot { width: 9px; height: 9px; border-radius: 50%; transition: all var(--dur-base) var(--ease-spring); flex-shrink: 0; }
+.session-dot.completed { background: var(--accent-secondary); box-shadow: 0 0 6px rgba(69,181,125,0.3); }
+.session-dot.current   { background: var(--accent-light); animation: dotPulse 2s ease-in-out infinite; }
+.session-dot.upcoming  { background: var(--border-glass); border: 1px solid var(--border-glass-hover); }
+@keyframes dotPulse { 0%,100%{transform:scale(1);opacity:1;} 50%{transform:scale(1.35);opacity:0.75;} }
+
+/* ── Mini Stats Row ── */
+.focus-mini-stats {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: var(--glass-bg);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-lg);
+  padding: 0.7rem 1.1rem;
+  backdrop-filter: var(--blur-glass);
+}
+.focus-mini-stat { display: flex; align-items: center; gap: 0.35rem; cursor: default; flex: 1; justify-content: center; }
+.focus-mini-icon { font-size: 0.8rem; color: var(--accent-light); }
+.focus-mini-value { font-family: var(--font-display); font-size: 0.9rem; font-weight: 800; color: var(--text-primary); }
+.focus-mini-label { font-size: 0.58rem; color: var(--text-muted); font-weight: 500; }
+.focus-mini-divider { width: 1px; height: 20px; background: var(--border-glass); flex-shrink: 0; }
+
+/* ── Timer Ring ── */
+.timer-ring-container {
+  position: relative;
+  width: 220px; height: 220px;
+  flex-shrink: 0;
+}
+
+html.dark-mode .timer-ring-container::before {
+  content: ''; position: absolute; inset: -12px;
+  border-radius: 50%;
+  border: 1px solid rgba(69,181,125,0.1);
+  animation: ringPulse 4.5s ease-in-out infinite;
+  pointer-events: none;
+}
+html.dark-mode .timer-ring-container::after {
+  content: ''; position: absolute; inset: -24px;
+  border-radius: 50%;
+  border: 1px solid rgba(69,181,125,0.05);
+  animation: ringPulse 4.5s ease-in-out infinite 2.25s;
+  pointer-events: none;
+}
+@keyframes ringPulse { 0%,100%{opacity:0.3;transform:scale(1);} 50%{opacity:0.8;transform:scale(1.02);} }
+
+.timer-ring-container svg {
+  transform: rotate(-90deg);
+  width: 220px; height: 220px;
+}
+
+html.dark-mode .timer-ring-container svg {
+  filter: drop-shadow(0 0 16px rgba(69,181,125,0.18));
+}
+
+.timer-ring-bg { fill: none; stroke: var(--border-glass); stroke-width: 4.5; }
+.timer-ring-fill {
+  fill: none; stroke-width: 5; stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear, stroke var(--dur-slow) var(--ease-smooth);
+}
+.timer-ring-fill.focus-mode { stroke: url(#focusModeGrad); }
+.timer-ring-fill.break-mode  { stroke: var(--accent-light); }
+
+.timer-center-content {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  text-align: center; width: 80%;
+}
+.timer-mode-label {
+  font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.16em;
+  color: var(--text-muted); margin-bottom: 0.3rem; font-weight: 600;
+}
+.timer-label-sub {
+  font-size: 0.55rem; color: var(--text-muted); margin-top: 0.2rem;
+  opacity: 0.6; font-style: italic;
+}
+.timer-digits {
+  font-family: var(--font-display);
+  font-size: 2.9rem; font-weight: 800;
+  letter-spacing: -0.05em; line-height: 1;
+  margin-bottom: 0.25rem;
+  transition: color var(--dur-slow);
+}
+.timer-digits.focus-color { color: var(--text-primary); text-shadow: 0 0 24px rgba(69,181,125,0.2); }
+.timer-digits.break-color  { color: var(--accent-light); }
+.timer-session-info { font-size: 0.68rem; color: var(--text-muted); }
+
+/* ── Controls ── */
+.timer-controls {
+  display: flex; align-items: center; gap: 1rem;
+  flex-shrink: 0;
+}
+.timer-btn {
+  width: 48px; height: 48px;
+  border-radius: 50%; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--dur-base) var(--ease-spring);
+  position: relative; overflow: hidden;
+}
+.timer-btn-primary {
+  width: 64px; height: 64px;
+  background: var(--accent-gradient);
+  color: #fff;
+  box-shadow: 0 4px 18px rgba(69,181,125,0.38);
+}
+.timer-btn-primary:hover { transform: scale(1.07); box-shadow: 0 6px 26px rgba(69,181,125,0.52); }
+.timer-btn-primary:active { transform: scale(0.97); }
+.timer-btn-secondary {
+  background: var(--glass-bg);
+  border: 1px solid var(--border-glass);
+  color: var(--text-secondary);
+}
+.timer-btn-secondary:hover {
+  background: var(--accent-muted);
+  border-color: var(--border-glass-hover);
+  color: var(--accent-light);
+  transform: scale(1.07);
+}
+
+/* ── Volume Control ── */
+.volume-control {
+  display: flex; align-items: center; gap: 0.55rem;
+  flex-shrink: 0;
+  background: var(--glass-bg);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-full);
+  padding: 0.42rem 1rem;
+  backdrop-filter: var(--blur-glass);
+}
+.volume-label { font-size: 0.6rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.volume-icon  { font-size: 0.85rem; color: var(--text-muted); width: 16px; text-align: center; flex-shrink: 0; }
+.volume-slider {
+  -webkit-appearance: none; appearance: none;
+  width: 75px; height: 4px;
+  background: var(--border-glass); border-radius: var(--radius-full);
+  outline: none; cursor: pointer;
+}
+.volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 12px; height: 12px;
+  border-radius: 50%; background: var(--accent-secondary);
+  cursor: pointer; box-shadow: 0 0 8px rgba(69,181,125,0.3);
+  transition: transform var(--dur-fast) var(--ease-spring);
+}
+.volume-slider::-webkit-slider-thumb:hover { transform: scale(1.25); }
+
+/* ── Noise Panel — integrated as bottom bar ── */
+.noise-panel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.65rem 2rem;
+  background: var(--bg-navbar);
+  backdrop-filter: var(--blur-glass);
+  border-top: 1px solid var(--border-glass);
+  flex-shrink: 0;
+  z-index: 10;
+}
+.noise-btn {
+  display: flex; align-items: center; gap: 0.38rem;
+  padding: 0.32rem 0.8rem;
+  background: var(--glass-bg); border: 1px solid var(--border-glass);
+  border-radius: var(--radius-full);
+  cursor: pointer; font-family: var(--font-body);
+  font-size: 0.7rem; font-weight: 500; color: var(--text-muted);
+  transition: all var(--dur-base);
+}
+.noise-btn:hover { background: var(--accent-muted); border-color: var(--border-glass-hover); color: var(--accent-light); transform: translateY(-1px); }
+.noise-btn.active { background: var(--accent-gradient); border-color: transparent; color: #fff; }
+.noise-volume {
+  -webkit-appearance: none; appearance: none;
+  width: 65px; height: 3px;
+  background: var(--border-glass); border-radius: var(--radius-full);
+  outline: none; cursor: pointer;
+}
+.noise-volume::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 11px; height: 11px;
+  border-radius: 50%; background: var(--accent-secondary);
+  cursor: pointer;
+}
+
+/* ── Timer running breathe ── */
+.timer-ring-container.timer-running { animation: timerBreathe 4.5s ease-in-out infinite; }
+@keyframes timerBreathe { 0%,100%{transform:scale(1);} 50%{transform:scale(1.012);} }
+
+/* Entrance animation */
+.timer-ring-container.anim-scale-in {
+  animation: timerRingIn 0.9s var(--ease-out) 0.2s forwards;
+  opacity: 0;
+}
+@keyframes timerRingIn { from{opacity:0;transform:scale(0.78);} 60%{opacity:1;transform:scale(1.03);} to{opacity:1;transform:scale(1);} }
+
+/* ── Entrance animations ── */
+.focus-left-panel > * {
+  opacity: 0;
+  animation: fadeInUp 0.6s var(--ease-out) forwards;
+}
+.focus-left-panel > *:nth-child(1) { animation-delay: 0.1s; }
+.focus-left-panel > *:nth-child(2) { animation-delay: 0.2s; }
+.focus-left-panel > *:nth-child(3) { animation-delay: 0.3s; }
+.focus-left-panel > *:nth-child(4) { animation-delay: 0.4s; }
+
+.focus-right-panel > * {
+  opacity: 0;
+  animation: fadeInUp 0.6s var(--ease-out) forwards;
+}
+.focus-right-panel > *:nth-child(1) { animation-delay: 0.15s; }
+.focus-right-panel > *:nth-child(2) { animation-delay: 0.25s; }
+.focus-right-panel > *:nth-child(3) { animation-delay: 0.35s; }
+.focus-right-panel > *:nth-child(4) { animation-delay: 0.45s; }
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Responsive — tablet: single column with smaller ring ── */
+@media (max-width: 900px) {
+  .focus-center {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    padding: 0.75rem 1.5rem;
+    gap: 0.75rem;
+    overflow-y: auto;
+  }
+  .focus-topbar { padding: 0.65rem 1.25rem; }
+  .timer-ring-container { width: 180px; height: 180px; }
+  .timer-ring-container svg { width: 180px; height: 180px; }
+  .timer-digits { font-size: 2.4rem; }
+  .focus-right-panel { order: -1; }
+}
+
+@media (max-width: 480px) {
+  .timer-ring-container { width: 150px; height: 150px; }
+  .timer-ring-container svg { width: 150px; height: 150px; }
+  .timer-digits { font-size: 2rem; }
+  .timer-btn-primary { width: 56px; height: 56px; }
+  .timer-btn { width: 42px; height: 42px; }
+  .noise-panel { flex-wrap: wrap; gap: 0.35rem; }
+}
