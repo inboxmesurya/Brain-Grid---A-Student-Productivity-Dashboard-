@@ -221,17 +221,6 @@
           </button>
         </div>
 
-        <!-- Volume Control -->
-        <div class="volume-control">
-          <span class="volume-label">Alert</span>
-          <span class="volume-icon" id="volumeIcon">
-            <i data-lucide="bell" width="14" height="14" stroke-width="2" id="volumeLucideIcon"></i>
-          </span>
-          <input type="range" class="volume-slider" id="timerVolume" min="0" max="100" value="50">
-          <span style="font-size:0.68rem;color:var(--text-muted);font-weight:600;width:24px;text-align:right;"
-            id="volumeDisplay">50</span>
-        </div>
-
       </div><!-- /focus-right-panel -->
 
     </div><!-- /focus-center -->
@@ -389,7 +378,12 @@
         function syncToggleIcon(running) {
           if (btnToggleIcon) {
             btnToggleIcon.setAttribute('data-lucide', running ? 'pause' : 'play');
-            if (window.lucide) lucide.createIcons({ nodes: [btnToggleIcon] });
+            // Directly swap SVG so icon updates reliably regardless of Lucide version
+            if (running) {
+              btnToggleIcon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+            } else {
+              btnToggleIcon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
+            }
           }
           if (ringContainer) ringContainer.classList.toggle('timer-running', running);
         }
@@ -402,6 +396,26 @@
         }
 
         // ── Instantiate PomodoroTimer ─────────────────────────────
+        // Exit buttons — bound early so they work even if timer init fails later
+        const exitBtn = document.getElementById('exitBtn');
+        const exitFocusBtn = document.getElementById('exitFocusBtn');
+
+        function handleExit(e) {
+          if (timer && timer.getStatus().running) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (confirm('Timer is running! Leaving now counts as a distraction. Continue?')) {
+              timer.pause();
+              BrainGrid.recordDistraction();
+              window.location.href = 'dashboard.html';
+            }
+          }
+          // if not running, href on the anchor handles navigation normally
+        }
+
+        if (exitBtn) exitBtn.addEventListener('click', handleExit);
+        if (exitFocusBtn) exitFocusBtn.addEventListener('click', handleExit);
+
         let timer;
         try {
           timer = new PomodoroTimer({
@@ -484,32 +498,36 @@
         const countEl = document.getElementById('distractionCount');
 
         document.addEventListener('visibilitychange', () => {
-          if (document.hidden && timer.getStatus().running) {
-            timerWasRunning = true;
-          } else if (!document.hidden && timerWasRunning) {
-            timerWasRunning = false;
-            const count = BrainGrid.recordDistraction();
-            if (countEl) countEl.textContent = count;
-            if (counterEl) counterEl.style.display = 'flex';
-            BrainGrid.toast('Distraction recorded. Stay focused!');
+          if (!timer) return;
+          if (document.hidden) {
+            // Page hidden (tab switch, minimise, etc.) — pause to prevent time leakage
+            if (timer.getStatus().running) {
+              timerWasRunning = true;
+              timer.pause();
+            }
+          } else {
+            // Page visible again
+            if (timerWasRunning) {
+              timerWasRunning = false;
+              // Record distraction for leaving the focus page
+              const count = BrainGrid.recordDistraction();
+              if (countEl) countEl.textContent = count;
+              if (counterEl) counterEl.style.display = 'flex';
+              BrainGrid.toast('Distraction recorded. Stay focused!');
+              // Resume timer
+              timer.start();
+            }
           }
         });
 
-        // Exit with running timer warning
-        function handleExit(e) {
-          if (timer.getStatus().running) {
-            e.preventDefault();
-            if (confirm('Timer is running! Leaving now counts as a distraction. Continue?')) {
-              BrainGrid.recordDistraction();
-              window.location.href = 'dashboard.html';
-            }
+        // Also handle page unload — save paused state so restore is accurate
+        window.addEventListener('pagehide', () => {
+          if (timer && timer.getStatus().running) {
+            timer.pause();
           }
-        }
+        });
 
-        const exitBtn = document.getElementById('exitBtn');
-        const exitFocusBtn = document.getElementById('exitFocusBtn');
-        if (exitBtn) exitBtn.addEventListener('click', handleExit);
-        if (exitFocusBtn) exitFocusBtn.addEventListener('click', handleExit);
+
 
         const currentDistractions = BrainGrid.getDistractions();
         if (currentDistractions > 0 && countEl && counterEl) {
